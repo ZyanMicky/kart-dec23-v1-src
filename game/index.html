@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solaris Harbor GP — 8-Kart Sunset Grand Prix</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #10182e; overflow: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #fff; }
+  #wrap { position: fixed; inset: 0; display: grid; place-items: center;
+    background: radial-gradient(120% 90% at 50% 0%, #2a3a6e 0%, #10182e 70%); }
+  #stage { position: relative; width: min(100vw, calc(100vh * 16 / 9));
+    aspect-ratio: 16 / 9; box-shadow: 0 24px 80px rgba(0,0,0,.55); }
+  canvas#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; text-align: center;
+    background: linear-gradient(180deg, rgba(16,20,48,.42), rgba(16,20,48,.18) 45%, rgba(16,20,48,.55));
+    padding: 24px; }
+  .hidden { display: none !important; }
+  .kicker { letter-spacing: .42em; font-size: clamp(10px, 1.4vw, 15px); font-weight: 700;
+    color: #ffd166; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+  h1 { font-size: clamp(38px, 7.2vw, 92px); line-height: .95; font-style: italic;
+    letter-spacing: .01em; text-transform: uppercase;
+    background: linear-gradient(180deg, #fff7d6 8%, #ffd166 42%, #ff7b54 78%, #e63946);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 0 rgba(90,20,40,.85)) drop-shadow(0 10px 22px rgba(0,0,0,.5)); }
+  .sub { font-size: clamp(13px, 1.9vw, 21px); font-weight: 700; color: #eaf4ff;
+    text-shadow: 0 2px 8px rgba(0,0,0,.75); }
+  .sub b { color: #ffd166; }
+  .btnrow { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+  button { cursor: pointer; border: 3px solid rgba(255,255,255,.9); border-radius: 999px;
+    padding: 13px 34px; font: inherit; font-size: clamp(15px, 2vw, 22px); font-weight: 900;
+    letter-spacing: .06em; text-transform: uppercase; color: #241016;
+    background: linear-gradient(180deg, #ffe29a, #ffb703 55%, #fb8500);
+    box-shadow: 0 6px 0 #9a4a00, 0 14px 28px rgba(0,0,0,.45); transition: transform .08s; }
+  button:hover { transform: translateY(-2px) scale(1.03); }
+  button:active { transform: translateY(3px); box-shadow: 0 2px 0 #9a4a00; }
+  button.ghost { background: rgba(16,24,52,.72); color: #eaf4ff; box-shadow: 0 6px 0 rgba(0,0,0,.5); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 880px; }
+  .chip { background: rgba(10,16,40,.78); border: 1.5px solid rgba(255,255,255,.35);
+    border-radius: 12px; padding: 7px 13px; font-size: clamp(11px, 1.45vw, 15px); font-weight: 700; }
+  .chip b { color: #ffd166; }
+  .panel { background: rgba(12,18,44,.88); border: 2.5px solid rgba(255,209,102,.85);
+    border-radius: 22px; padding: 22px 34px; box-shadow: 0 20px 50px rgba(0,0,0,.55);
+    min-width: min(560px, 88%); }
+  .panel h2 { font-size: clamp(30px, 4.6vw, 54px); font-style: italic; text-transform: uppercase;
+    color: #ffd166; text-shadow: 0 3px 0 rgba(90,20,40,.9); }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin: 14px 0 6px; }
+  .step { width: 118px; border-radius: 12px 12px 0 0; padding: 10px 6px 8px; font-weight: 900;
+    background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.08));
+    border: 2px solid rgba(255,255,255,.5); border-bottom: none; }
+  .step .who { font-size: 19px; } .step .medal { font-size: 30px; line-height: 1.1; }
+  .step.p1 { height: 128px; background: linear-gradient(180deg, #ffe29a, #ffb703); color: #4a2400; }
+  .step.p2 { height: 98px; } .step.p3 { height: 78px; }
+  table.results { margin: 8px auto 4px; border-collapse: collapse; font-size: clamp(13px,1.7vw,17px);
+    font-weight: 700; }
+  table.results td { padding: 3px 14px; text-align: left; }
+  table.results td:first-child { text-align: right; color: #ffd166; }
+  table.results tr.me td { color: #7bf1a8; }
+  .fine { font-size: 12.5px; opacity: .85; font-weight: 600; }
+  #finish h2 { font-size: clamp(26px, 3.4vw, 40px); }
+  #finish .step { width: 104px; }
+  #finish .step.p1 { height: 108px; } #finish .step.p2 { height: 84px; } #finish .step.p3 { height: 68px; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div id="menu" class="overlay">
+    <div class="kicker">Sunset Island Circuit · 3 Laps · 8 Karts</div>
+    <h1>Solaris<br>Harbor GP</h1>
+    <div class="sub">Out-drift <b>7 rivals</b>, grab <b>item crates</b>, fire <b>rockets</b> —
+      and cross the harbor finish line <b>first</b>.</div>
+    <div class="btnrow">
+      <button id="btn-start">🏁 Start Race</button>
+      <button id="btn-how" class="ghost">How to Play</button>
+    </div>
+    <div class="controls">
+      <span class="chip"><b>↑ W</b> accelerate</span>
+      <span class="chip"><b>← → A D</b> steer</span>
+      <span class="chip"><b>↓ S</b> brake / reverse</span>
+      <span class="chip"><b>Shift</b> drift → boost</span>
+      <span class="chip"><b>Space</b> use item</span>
+      <span class="chip"><b>P</b> pause</span>
+      <span class="chip"><b>R</b> restart</span>
+      <span class="chip"><b>Mouse</b> hold left/right side to steer, click = item</span>
+    </div>
+    <div class="fine">Items: 🚀 Rocket · ⭐ Starburst · 🛡 Aegis Shield · 🧲 Magnet · 🛢 Oil Slick · 🔥 Triple Boost</div>
+  </div>
+
+  <div id="how" class="overlay hidden">
+    <div class="panel">
+      <h2>How to Play</h2>
+      <table class="results">
+        <tr><td>🏁</td><td>3 laps around Solaris Harbor. Follow the chevrons; the minimap tracks all 8 karts.</td></tr>
+        <tr><td>📦</td><td>Drive through glowing item crates. Better items when you are behind!</td></tr>
+        <tr><td>🚀</td><td>Space fires your item. Rockets hunt the kart ahead; shields block one hit.</td></tr>
+        <tr><td>💨</td><td>Hold Shift while steering to drift — release for a mini-boost. Longer drift, bigger boost.</td></tr>
+        <tr><td>🌿</td><td>Grass and sand slow you down. Cyan pads and gold stars speed you up.</td></tr>
+        <tr><td>🏆</td><td>First across the checkered line after lap 3 wins the Harbor Cup.</td></tr>
+      </table>
+      <div class="btnrow"><button id="btn-how-back">Back</button>
+      <button id="btn-how-start">🏁 Start Race</button></div>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel"><h2>Paused</h2>
+      <div class="sub">The harbor breeze waits for no kart… well, just this once.</div>
+      <div class="btnrow"><button id="btn-resume">Resume</button>
+      <button id="btn-restart2" class="ghost">Restart</button></div>
+    </div>
+  </div>
+
+  <div id="finish" class="overlay hidden" style="justify-content:center;align-items:flex-end;
+       padding:18px 26px;background:linear-gradient(90deg, rgba(16,20,48,0) 42%, rgba(16,20,48,.38));">
+    <div class="panel" style="min-width:0;width:min(540px,58%);padding:16px 24px;">
+      <div class="kicker" id="finish-kicker">Harbor Cup Result</div>
+      <h2 id="finish-title">🏆 You Win!</h2>
+      <div class="podium" id="podium"></div>
+      <table class="results" id="results"></table>
+      <div class="sub" id="finish-time"></div>
+      <div class="btnrow"><button id="btn-again">🏁 Race Again</button></div>
+    </div>
+  </div>
+</div></div>
+<script src="src/game.js"></script>
+</body>
+</html>
